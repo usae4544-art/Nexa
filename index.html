@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#09090b" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="SoundLink" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <title>SoundLink Messenger – HD Voice, Video Calls & Secure Chat</title>
+    <meta name="description" content="Connect instantly with SoundLink Messenger. Enjoy HD voice and video calls, secure encrypted chats, direct share links, and real-time push notifications." />
+    <meta name="keywords" content="SoundLink, SoundLink Messenger, secure chat, HD video calls, voice calls, encrypted messaging, direct share links, web messenger" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="SoundLink Messenger" />
+    <meta property="og:title" content="SoundLink Messenger – HD Voice, Video Calls & Secure Chat" />
+    <meta property="og:description" content="Connect instantly with SoundLink Messenger. Enjoy HD voice and video calls, secure encrypted chats, direct share links, and real-time push notifications." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="SoundLink Messenger – HD Voice, Video Calls & Secure Chat" />
+    <meta name="twitter:description" content="Connect instantly with SoundLink Messenger. Enjoy HD voice and video calls, secure encrypted chats, direct share links, and real-time push notifications." />
+    <meta name="google-site-verification" content="google0e3ef7640d00a10b" />
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "SoundLink Messenger",
+      "applicationCategory": "CommunicationApplication",
+      "operatingSystem": "All",
+      "description": "Connect instantly with SoundLink Messenger. Enjoy HD voice and video calls, secure encrypted chats, direct share links, and real-time push notifications.",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      }
+    }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script>
+      // Automatically clear any stale Workbox precache so Preview and Live links always show latest changes immediately
+      (function () {
+        try {
+          if ('caches' in window) {
+            caches.keys().then(function (names) {
+              for (var i = 0; i < names.length; i++) {
+                caches.delete(names[i]);
+              }
+            });
+          }
+          if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.getRegistrations().then(function (regs) {
+              for (var j = 0; j < regs.length; j++) {
+                regs[j].update();
+              }
+            });
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+

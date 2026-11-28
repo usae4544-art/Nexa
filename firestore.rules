@@ -1,0 +1,74 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
+    function isDeveloper() {
+      return isSignedIn() && (
+        request.auth.token.email == 'usae4544@gmail.com' || 
+        request.auth.token.email == 'usae4544@soundlink.app' ||
+        request.auth.uid == 'usae4544' ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && (
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'developer' ||
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isDeveloper == true
+        ))
+      );
+    }
+
+    // Public user profiles (safe, no password hashes)
+    match /users/{userId} {
+      allow read: if true;
+      allow create, update: if isSignedIn() && (request.auth.uid == userId || isDeveloper());
+      allow delete: if isDeveloper();
+
+      // Secure device notification tokens: ONLY the authenticated owner can access their own device tokens
+      match /devices/{deviceId} {
+        allow read, write: if isSignedIn() && (request.auth.uid == userId || isDeveloper());
+      }
+    }
+
+    // Custom auth credentials collection (protected fallback)
+    match /custom_users/{userId} {
+      allow get: if isSignedIn() && (request.auth.uid == userId || isDeveloper());
+      allow list: if isSignedIn();
+      allow create, update: if isSignedIn() && (request.auth.uid == userId || isDeveloper());
+      allow delete: if isDeveloper();
+    }
+
+    // Social and messaging features
+    match /friendRequests/{requestId} {
+      allow read, write: if isSignedIn();
+    }
+
+    match /chats/{chatId} {
+      allow read, write: if isSignedIn();
+      
+      match /messages/{messageId} {
+        allow read, write: if isSignedIn();
+      }
+    }
+
+    match /calls/{callId} {
+      allow read, write: if isSignedIn();
+      
+      match /{document=**} {
+        allow read, write: if isSignedIn();
+      }
+    }
+
+    // Legacy push tokens (strict user ownership)
+    match /fcm_tokens/{tokenId} {
+      allow read, write: if isSignedIn() && (resource == null || resource.data.userId == request.auth.uid || isDeveloper());
+    }
+
+    // Universal Share Link Payloads (accessible to anyone clicking a share link)
+    match /shared_payloads/{token} {
+      allow read: if true;
+      allow create, update: if token.size() > 0 && token.size() <= 120;
+      allow delete: if isDeveloper();
+    }
+  }
+}

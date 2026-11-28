@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { loginCustomUser, registerCustomUser, loginWithGoogle, CustomUser } from '../lib/customAuth';
-import { User, KeyRound, Lock, UserPlus, LogIn, AlertCircle } from 'lucide-react';
+import { loginCustomUser, registerCustomUser, loginWithGoogle, sendLoginOtp, verifyLoginOtp, CustomUser } from '../lib/customAuth';
+import { User, KeyRound, Lock, UserPlus, LogIn, AlertCircle, Smartphone, ShieldCheck } from 'lucide-react';
 
 interface CustomLoginModalProps {
   isOpen: boolean;
@@ -10,8 +10,13 @@ interface CustomLoginModalProps {
 
 export const CustomLoginModal: React.FC<CustomLoginModalProps> = ({ isOpen, onClose, onLoginSuccess }) => {
   const [isRegister, setIsRegister] = useState(false);
+  const [isOtpMode, setIsOtpMode] = useState(false);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [otpIdentifier, setOtpIdentifier] = useState('');
+  const [otpCode, setOtpCode] = useState('');
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpHint, setOtpHint] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -33,6 +38,38 @@ export const CustomLoginModal: React.FC<CustomLoginModalProps> = ({ isOpen, onCl
       onClose();
     } catch (err: any) {
       setError(err.message || 'Authentication failed');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSendOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+    try {
+      const res = await sendLoginOtp(otpIdentifier);
+      setOtpSent(true);
+      if (res.devOtp) {
+        setOtpHint(`Your OTP code: ${res.devOtp}`);
+      }
+    } catch (err: any) {
+      setError(err.message || 'Failed to send OTP');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+    try {
+      const resUser = await verifyLoginOtp(otpIdentifier, otpCode);
+      onLoginSuccess(resUser);
+      onClose();
+    } catch (err: any) {
+      setError(err.message || 'OTP verification failed');
     } finally {
       setLoading(false);
     }
@@ -90,6 +127,98 @@ export const CustomLoginModal: React.FC<CustomLoginModalProps> = ({ isOpen, onCl
           </div>
         )}
 
+        {/* Mode Switcher: Password vs OTP */}
+        <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-zinc-900/80 border border-white/10 mb-4 relative z-10">
+          <button
+            type="button"
+            onClick={() => { setIsOtpMode(false); setError(''); }}
+            className={`py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${!isOtpMode ? 'bg-emerald-500 text-zinc-950 shadow' : 'text-zinc-400 hover:text-white'}`}
+          >
+            Password
+          </button>
+          <button
+            type="button"
+            onClick={() => { setIsOtpMode(true); setIsRegister(false); setError(''); }}
+            className={`py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${isOtpMode ? 'bg-emerald-500 text-zinc-950 shadow' : 'text-zinc-400 hover:text-white'}`}
+          >
+            Login with OTP
+          </button>
+        </div>
+
+        {isOtpMode ? (
+          <form onSubmit={otpSent ? handleVerifyOtp : handleSendOtp} className="space-y-4 relative z-10">
+            <div>
+              <label className="block text-xs font-semibold text-zinc-300 mb-1.5">Email or Phone Number</label>
+              <div className="relative">
+                <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-zinc-500">
+                  <Smartphone className="w-4 h-4" />
+                </span>
+                <input
+                  type="text"
+                  required
+                  disabled={otpSent}
+                  value={otpIdentifier}
+                  onChange={(e) => setOtpIdentifier(e.target.value)}
+                  placeholder="you@example.com or +919876543210"
+                  className="w-full pl-10 pr-4 py-2.5 liquid-glass-input rounded-xl text-white text-sm transition-all shadow-inner focus:border-emerald-500/80 disabled:opacity-60"
+                />
+              </div>
+            </div>
+
+            {otpSent && (
+              <div>
+                <label className="block text-xs font-semibold text-zinc-300 mb-1.5">Enter 6-Digit OTP</label>
+                <div className="relative">
+                  <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-zinc-500">
+                    <ShieldCheck className="w-4 h-4" />
+                  </span>
+                  <input
+                    type="text"
+                    required
+                    maxLength={6}
+                    value={otpCode}
+                    onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
+                    placeholder="123456"
+                    className="w-full pl-10 pr-4 py-2.5 liquid-glass-input rounded-xl text-white text-sm tracking-widest font-mono transition-all shadow-inner focus:border-emerald-500/80"
+                  />
+                </div>
+                {otpHint && (
+                  <p className="text-[11px] text-emerald-400 mt-1.5 font-medium">{otpHint}</p>
+                )}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 active:scale-[0.98] transition-all text-zinc-950 font-bold text-sm flex items-center justify-center gap-2 shadow-[0_0_25px_rgba(16,185,129,0.35)] disabled:opacity-50 border border-emerald-400/50 cursor-pointer"
+            >
+              {loading ? (
+                <div className="w-5 h-5 border-2 border-zinc-950 border-t-transparent rounded-full animate-spin" />
+              ) : otpSent ? (
+                <>
+                  <ShieldCheck className="w-4 h-4" />
+                  <span>Verify & Login</span>
+                </>
+              ) : (
+                <>
+                  <Smartphone className="w-4 h-4" />
+                  <span>Send OTP</span>
+                </>
+              )}
+            </button>
+
+            {otpSent && (
+              <button
+                type="button"
+                onClick={() => { setOtpSent(false); setOtpCode(''); setOtpHint(''); setError(''); }}
+                className="w-full text-center text-xs text-zinc-400 hover:text-white transition-colors cursor-pointer"
+              >
+                Change number/email or resend OTP
+              </button>
+            )}
+          </form>
+        ) : (
         <form onSubmit={handleSubmit} className="space-y-4 relative z-10">
           <div>
             <label className="block text-xs font-semibold text-zinc-300 mb-1.5">Username</label>
@@ -171,6 +300,7 @@ export const CustomLoginModal: React.FC<CustomLoginModalProps> = ({ isOpen, onCl
             <span>Continue with Google</span>
           </button>
         </form>
+        )}
 
         <div className="mt-5 text-center relative z-10">
           <button

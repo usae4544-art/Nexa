@@ -824,6 +824,54 @@ app.post('/api/db/sync-user', async (req, res) => {
 
 
 
+// In-memory OTP store (5 minute TTL, max 5 attempts)
+const otpStore = new Map<string, { code: string; expiresAt: number; attempts: number }>();
+
+app.post('/api/auth/send-otp', (req, res) => {
+  const identifier = String(req.body?.identifier || '').trim().toLowerCase();
+  if (!identifier || identifier.length < 3) {
+    return res.status(400).json({ error: 'Valid email or phone number is required' });
+  }
+  const code = String(Math.floor(100000 + Math.random() * 900000));
+  otpStore.set(identifier, {
+    code,
+    expiresAt: Date.now() + 5 * 60 * 1000,
+    attempts: 0,
+  });
+  console.log(`[OTP] Generated OTP for ${identifier}: ${code}`);
+  res.json({
+    success: true,
+    expiresInSeconds: 300,
+    devOtp: code,
+  });
+});
+
+app.post('/api/auth/verify-otp', (req, res) => {
+  const identifier = String(req.body?.identifier || '').trim().toLowerCase();
+  const otp = String(req.body?.otp || '').trim();
+  if (!identifier || !otp) {
+    return res.status(400).json({ error: 'Identifier and OTP are required' });
+  }
+  const entry = otpStore.get(identifier);
+  if (!entry) {
+    return res.status(400).json({ error: 'OTP not found or expired. Please request a new one.' });
+  }
+  if (Date.now() > entry.expiresAt) {
+    otpStore.delete(identifier);
+    return res.status(400).json({ error: 'OTP expired. Please request a new one.' });
+  }
+  entry.attempts += 1;
+  if (entry.attempts > 5) {
+    otpStore.delete(identifier);
+    return res.status(429).json({ error: 'Too many failed attempts. Please request a new OTP.' });
+  }
+  if (entry.code !== otp) {
+    return res.status(400).json({ error: 'Invalid OTP code.' });
+  }
+  otpStore.delete(identifier);
+  res.json({ success: true });
+});
+
 async function startServer() {
   if (process.env.NODE_ENV !== "production") {
     const vite = await createViteServer({

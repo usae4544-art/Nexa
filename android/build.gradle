@@ -37,7 +37,7 @@ allprojects {
             force 'org.jetbrains.kotlin:kotlin-reflect:2.0.21'
             
             eachDependency { details ->
-                if (details.requested.group == 'org.jetbrains.kotlin') {
+                if (details.requested.group == 'org.jetbrains.kotlin' && (details.requested.name.startsWith('kotlin-stdlib') || details.requested.name == 'kotlin-reflect')) {
                     details.useVersion '2.0.21'
                 }
             }
